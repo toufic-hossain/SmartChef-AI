@@ -37,5 +37,5 @@ pytest>=8.0.0
 # pysqlite3-binary is Linux-only — it has no Windows wheel and must NOT be listed
 # as a plain requirement. ChromaDB on Windows + Python 3.11 uses the built-in
 # sqlite3, which ships a new-enough SQLite (3.39+) automatically.
-# If you deploy to Linux (e.g. Streamlit Community Cloud), uncomment this:
-# pysqlite3-binary>=0.5.0
+# Streamlit Community Cloud runs on Linux; use a newer SQLite build for ChromaDB.
+pysqlite3-binary>=0.5.0
