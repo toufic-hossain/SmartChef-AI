@@ -173,11 +173,19 @@ def get_config() -> dict:
     # A malformed Streamlit secret otherwise surfaces later as:
     # "url must start with https://".
     endpoint = values.get("WATSONX_URL", "").strip().rstrip("/")
+
+    # Accept common Dallas region labels and a bare hostname from Secrets.
+    # Streamlit Cloud must use the public HTTPS endpoint, not a private URL.
+    if endpoint.lower() in {"dallas", "us-south"}:
+        endpoint = "https://us-south.ml.cloud.ibm.com"
+    elif endpoint.lower() == "us-south.ml.cloud.ibm.com":
+        endpoint = "https://us-south.ml.cloud.ibm.com"
+
     if endpoint and not endpoint.lower().startswith("https://"):
         raise EnvironmentError(
             "Invalid WATSONX_URL in Streamlit Secrets. "
-            "Set it to your IBM watsonx.ai HTTPS regional endpoint, "
-            'for example: https://us-south.ml.cloud.ibm.com'
+            "For IBM watsonx.ai Dallas, set "
+            'WATSONX_URL = "https://us-south.ml.cloud.ibm.com"'
         )
     if endpoint:
         values["WATSONX_URL"] = endpoint
