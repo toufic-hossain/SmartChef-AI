@@ -22,4 +22,4 @@ textColor = "#1C2B1C"
 font = "sans serif"
 
 [server]
-headless = false
+headless = true
