@@ -1,0 +1,307 @@
+# AGENTS.md — SmartChef AI Project Instructions
+
+This file is read by AI coding agents (Bob, Copilot, etc.) at the start of every session.
+It defines the project's rules, technology stack, and behavioural constraints.
+**Never delete or modify this file without explicit developer approval.**
+
+---
+
+## Project Identity
+
+| Field | Value |
+|-------|-------|
+| **Project Name** | SmartChef AI |
+| **Problem Statement** | IBM AICTE-2026 Internship — Problem Statement No. 16: Recipe Preparation Agent |
+| **Developer Level** | Beginner B.Tech Computer Science student |
+| **Goal** | Build an AI-powered recipe preparation web application using RAG + IBM Granite 4 |
+
+---
+
+## Mandatory Technology Stack
+
+These technologies are **non-negotiable**. Do not replace, skip, or mock any of them.
+
+| Technology | Version / Detail | Purpose |
+|------------|-----------------|---------|
+| **Python** | 3.11.1 (exact) | Runtime language |
+| **Streamlit** | >= 1.35.0 | Web interface only — no Flask, FastAPI, or Gradio |
+| **IBM watsonx.ai** | ibm-watsonx-ai >= 1.1.2 | LLM API platform |
+| **IBM Granite 4** | `ibm/granite-4-h-small` (read from `WATSONX_MODEL_ID` env var) | The ONLY permitted generation model |
+| **ChromaDB** | >= 0.5.0 | Vector database for recipe retrieval |
+| **Sentence Transformers** | >= 3.0.0, model: `all-MiniLM-L6-v2` | Text embedding for ChromaDB |
+| **python-dotenv** | >= 1.0.0 | Load credentials from .env locally |
+| **pytest** | >= 8.0.0 | Automated testing |
+
+---
+
+## Hard Rules — Never Break These
+
+### 1. API Keys and Credentials
+- **NEVER hardcode** IBM API keys, Project IDs, or any secrets in any `.py` file.
+- Credentials are loaded from `.env` via `config.py` for local development.
+- For Streamlit Community Cloud, credentials are loaded from `st.secrets`.
+- `config.py` must try `st.secrets` first, then fall back to `os.getenv`.
+- `.env` must always be listed in `.gitignore` before the first `git commit`.
+- `.env.example` (empty values only) is the only credential file committed to GitHub.
+- **Environment variable names use the `WATSONX_` prefix** — see the table below. Never use the old `IBM_` prefix names.
+
+| Variable | Purpose | Example value in `.env.example` |
+|----------|---------|--------------------------------|
+| `WATSONX_API_KEY` | IBM Cloud API Key for authentication | *(empty — user fills in)* |
+| `WATSONX_PROJECT_ID` | watsonx.ai project identifier | *(empty — user fills in)* |
+| `WATSONX_URL` | Regional REST endpoint | `https://us-south.ml.cloud.ibm.com` |
+| `WATSONX_MODEL_ID` | Granite model identifier | `ibm/granite-4-h-small` |
+
+### 2. AI Model Usage
+- **NEVER replace IBM Granite 4** with any other model (OpenAI, Anthropic, Hugging Face, etc.).
+- **NEVER create fake or mocked AI responses** in production code paths.
+- **NEVER hardcode recipe answers** as if they came from the AI.
+- In tests, the IBM API call MAY be mocked using `unittest.mock.patch` — but only in test files.
+- If IBM Granite 4 is unavailable due to a quota or rate limit, surface a real error message to the user. Do not silently substitute another model.
+- **Pricing notice:** `ibm/granite-4-h-small` is a **paid-tier model** (Class 18 input / Class 5 output). It is NOT free. If the account has IBM Cloud trial credits, it draws from those. Alert the user if a billing-related error (`429`, `402`) is returned.
+
+### 3. ChromaDB
+- ChromaDB must be used as the vector store for recipe retrieval.
+- The collection name is always `recipes`.
+- The embedding model is always `all-MiniLM-L6-v2`.
+- Do not replace ChromaDB with FAISS, Pinecone, Weaviate, or any other vector DB.
+
+### 4. Code Changes
+- Make **small, targeted, testable changes** — one feature or fix at a time.
+- **Preserve all working functionality** when modifying existing files.
+- Do not add unrequested features, refactors, or abstractions.
+- Do not introduce new dependencies without updating `requirements.txt`.
+- After any implementation change, run the relevant tests.
+
+### 5. Problem Statement Scope
+- The application solves Problem Statement No. 16: Recipe Preparation Agent.
+- Do not change the problem scope, add unrelated features, or expand beyond recipe assistance.
+- The app answers recipe questions: ingredients, preparation steps, cuisine, dietary information.
+
+---
+
+## Project Architecture
+
+```
+SmartChef-AI/
+├── app.py               ← Streamlit web UI (full multi-turn chat interface)
+├── granite.py           ← IBM Granite 4 connection and text generation (AI only)
+├── rag.py               ← RAG logic: search ChromaDB, build prompt, call granite.py
+├── recipe_matcher.py    ← Keyword/ingredient matching (fast, no AI required)
+├── utils.py             ← Shared helper functions: chunking, cleaning, formatting
+│
+├── recipes.json         ← All recipe data in structured JSON format
+│
+├── data/                ← Folder for future data files
+│   └── .gitkeep         ← Placeholder so Git tracks this empty folder
+│
+├── .chroma/             ← Auto-generated by ChromaDB on first run (never commit)
+│
+├── tests/
+│   ├── __init__.py
+│   ├── test_granite.py      ← Tests IBM Granite connection with mocked API
+│   ├── test_rag.py          ← Tests RAG pipeline with mocked IBM API
+│   ├── test_recipe_matcher.py ← Tests ingredient matching logic
+│   └── test_utils.py        ← Tests helper functions
+│
+├── .streamlit/
+│   └── config.toml      ← Streamlit theme configuration
+│
+├── .env                 ← Real credentials — NEVER commit (in .gitignore)
+├── .env.example         ← Credential template — commit this
+├── .gitignore
+├── requirements.txt
+├── README.md
+├── AGENTS.md            ← This file
+└── smartchef-plan.md    ← Full development plan with phase status
+```
+
+---
+
+## Module Responsibilities
+
+| Module | Single Responsibility |
+|--------|-----------------------|
+| `app.py` | Display Streamlit chat UI; manage `session_state`; call `rag.py` functions only |
+| `granite.py` | IBM Granite 4 connection; `generate_response(prompt) -> str`; never called directly by `app.py` |
+| `rag.py` | Embed query → search ChromaDB → build prompt → call `granite.py` → return answer string |
+| `recipe_matcher.py` | Fast keyword/ingredient matching against `recipes.json`; no AI required |
+| `utils.py` | Shared helpers: `chunk_text()`, `clean_text()`, `format_recipe()` — imported by multiple modules |
+| `recipes.json` | Structured recipe knowledge base — 40 recipes, 12-field schema (see below) |
+| `validate_recipes.py` | Standalone validation script: `python validate_recipes.py` — checks all 12 fields |
+| `config.py` | Load and validate `WATSONX_*` credentials from `st.secrets` or `.env`; raise `EnvironmentError` if missing (Phase 2) |
+
+---
+
+## recipes.json Schema (12 Required Fields)
+
+Every recipe in `recipes.json` must have exactly these 12 fields:
+
+| Field | Type | Allowed Values / Format |
+|-------|------|------------------------|
+| `recipe_id` | string | Unique code, format: `CATEGORY-SUBCATEGORY-NNN` e.g. `BNG-001`, `IND-BRK-003` |
+| `name` | string | Display name of the dish |
+| `description` | string | One sentence describing the dish and its appeal |
+| `ingredients` | array of objects | Each object: `{"item": "...", "quantity": "...", "allergen": "..." or null}` |
+| `instructions` | array of strings | Numbered steps — each step is one clear action |
+| `cooking_time` | string | Total time, written plainly e.g. `"30 minutes"` |
+| `servings` | integer | Positive integer ≥ 1 |
+| `diet_type` | string | EXACTLY one of: `"vegetarian"`, `"vegan"`, `"non-vegetarian"`, `"eggetarian"` |
+| `category` | string | EXACTLY one of: `"Indian Breakfast"`, `"Indian Lunch"`, `"Indian Dinner"`, `"Bengali"`, `"Vegetarian"`, `"Vegan"`, `"Egg-based"`, `"Non-Vegetarian"` |
+| `difficulty` | string | EXACTLY one of: `"easy"`, `"medium"`, `"hard"` |
+| `substitutions` | object | Key = ingredient name, Value = substitution suggestion (may be empty `{}`) |
+| `food_safety_notes` | string | Storage, temperature, allergen warnings — never blank |
+
+**Allergen field values in ingredients:**
+- `null` — no allergen
+- A string describing the allergen, e.g. `"dairy"`, `"tree nuts"`, `"fish"`, `"eggs"`, `"gluten"`, `"soy"`, `"peanuts"`, `"shellfish"`, `"seeds"`, `"mustard"`
+
+**Validation:** Run `python validate_recipes.py` to check the entire dataset.
+**Tests:** Run `pytest tests/test_recipes.py -v` for 20 automated test cases.
+
+---
+
+## RAG Pipeline (How the App Works)
+
+```
+User query
+    │
+    ▼  app.py calls rag.py
+Sentence Transformer (all-MiniLM-L6-v2)   [utils.py: chunk_text()]
+    │  embeds query to 384-dim vector
+    ▼
+ChromaDB similarity search (.chroma/)
+    │  returns top-3 most relevant recipe chunks from recipes.json data
+    ▼
+Prompt builder  [rag.py: build_prompt()]
+    │  combines retrieved context + user question
+    ▼
+granite.py: generate_response(prompt)
+    │  calls IBM watsonx.ai → IBM Granite 4 (ibm/granite-4-h-small)
+    ▼
+Streamlit chat bubble  [app.py: st.chat_message()]
+    │  displays answer to user
+    ▼
+session_state["messages"]
+    └  persists full conversation history
+```
+
+---
+
+## IBM Granite 4 Connection Details
+
+- **File:** `granite.py` — the ONLY file that imports `ibm_watsonx_ai`
+- **SDK:** `ibm_watsonx_ai.foundation_models.ModelInference`
+- **Model ID:** `ibm/granite-4-h-small` — read at runtime from `WATSONX_MODEL_ID` env var
+- **Endpoint:** `https://us-south.ml.cloud.ibm.com` — read from `WATSONX_URL` env var
+- **Generation parameters:** `max_new_tokens=512`, `temperature=0.7`
+- **Credentials required:** `WATSONX_API_KEY`, `WATSONX_PROJECT_ID`, `WATSONX_URL`, `WATSONX_MODEL_ID`
+- **Credential source:** `config.py` → reads from `st.secrets` (cloud) or `.env` (local)
+- **Pricing:** Paid tier — Class 18 input / Class 5 output. Uses IBM Cloud trial credits if available.
+- **Context window:** 131,072 tokens
+- **SDK auth pattern:**
+  ```python
+  from ibm_watsonx_ai import Credentials
+  from ibm_watsonx_ai.foundation_models import ModelInference
+
+  credentials = Credentials(url=WATSONX_URL, api_key=WATSONX_API_KEY)
+  model = ModelInference(
+      model_id=WATSONX_MODEL_ID,
+      credentials=credentials,
+      project_id=WATSONX_PROJECT_ID,
+      params={"max_new_tokens": 512, "temperature": 0.7}
+  )
+  answer = model.generate_text(prompt)
+  ```
+
+---
+
+## Streamlit UI Requirements
+
+- Layout: `wide`
+- Chat style: **full multi-turn ChatGPT-style bubbles** using `st.chat_message()`
+- Input: `st.chat_input("Ask me about any recipe...")` — persistent bottom bar
+- Session state key: `st.session_state["messages"]` — list of `{"role": ..., "content": ...}` dicts
+- Sidebar must show: project title, IBM AICTE-2026 badge, tech stack, example question buttons, Clear Chat button
+- Example questions (clickable buttons in sidebar):
+  - "What can I cook with chicken and lemon?"
+  - "Give me a vegan pasta recipe"
+  - "How do I make paneer butter masala?"
+  - "What is a quick breakfast with eggs?"
+
+---
+
+## Teaching Style Requirements
+
+Since the developer is a beginner, every agent working on this project must:
+
+1. **Explain what each file does** in plain English before creating or modifying it.
+2. **Explain each code block** with a simple comment describing what it does and why.
+3. **Explain terminal commands** step by step — never issue a command without explaining it first.
+4. **Never assume prior knowledge** of RAG, ChromaDB, vector databases, or LLM APIs.
+5. **Define technical terms** the first time they appear (e.g., "embedding — a list of numbers that represents the meaning of text").
+6. **Show expected output** when describing what a command or test should produce.
+
+---
+
+## Testing Strategy
+
+| Test File | What It Verifies | IBM API Mocked? |
+|-----------|-----------------|-----------------|
+| `tests/test_granite.py` | `generate_response()` returns a `str`; handles auth errors | ✅ Yes |
+| `tests/test_rag.py` | `ask_recipe_question()` returns a `str`; ChromaDB search works | ✅ Yes |
+| `tests/test_recipe_matcher.py` | `find_by_ingredient()` returns correct recipes from `recipes.json` | No |
+| `tests/test_utils.py` | `chunk_text()`, `clean_text()`, `format_recipe()` return expected output | No |
+
+- Run tests with: `pytest tests/ -v`
+- Tests must pass with no failures before any phase is marked complete.
+- Never skip tests to move faster.
+
+---
+
+## Security Checklist (Verify Before Every Git Commit)
+
+- [ ] `.env` is listed in `.gitignore`
+- [ ] `.chroma/` is listed in `.gitignore`
+- [ ] No `WATSONX_API_KEY` value appears in any `.py`, `.md`, or `.toml` file
+- [ ] `.env.example` has placeholder or default values only — no real credentials
+- [ ] `git status` shows `.env` as untracked (not staged)
+- [ ] No `IBM_API_KEY`, `IBM_PROJECT_ID`, or old `IBM_` variable names remain in any file
+- [ ] `recipes.json` contains no personal data or API credentials
+
+---
+
+## Development Phases (Summary)
+
+| Phase | What Gets Built | Status |
+|-------|----------------|--------|
+| 1 | Folder structure, Git, `.gitignore`, `requirements.txt`, `README.md` | [ ] pending |
+| 2 | `config.py` — credential management and `.env` setup | [ ] pending |
+| 3 | 20 recipe `.txt` files + `data_loader.py` — builds ChromaDB | [ ] pending |
+| 4 | `rag_engine.py` — RAG pipeline + IBM Granite 4 integration | [ ] pending |
+| 5 | `app.py` — full multi-turn Streamlit chat interface | [ ] pending |
+| 6 | `tests/` — pytest suite with mocked IBM API | [ ] pending |
+| 7 | GitHub push + complete `README.md` for submission | [ ] pending |
+| 8 | Streamlit Community Cloud deployment (bonus) | [ ] pending |
+
+Full phase details are in `smartchef-plan.md`.
+
+---
+
+## Useful References
+
+| Resource | URL |
+|----------|-----|
+| IBM Cloud (Lite account) | https://cloud.ibm.com |
+| IBM watsonx.ai | https://dataplatform.cloud.ibm.com |
+| IBM watsonx.ai Python SDK docs | https://ibm.github.io/watson-machine-learning-sdk/ |
+| ChromaDB documentation | https://docs.trychroma.com |
+| Streamlit documentation | https://docs.streamlit.io |
+| Sentence Transformers | https://www.sbert.net |
+| Streamlit Community Cloud | https://share.streamlit.io |
+| GitHub | https://github.com |
+
+---
+
+*Last updated: Phase 1 complete — 40 recipes written, 12-field schema, validate_recipes.py and tests/test_recipes.py created*
+*Developer: B.Tech Computer Science student, IBM AICTE-2026 Internship*

@@ -1,0 +1,55 @@
+﻿# =============================================================================
+# SmartChef AI — .gitignore
+# =============================================================================
+# This file tells Git: "never track these files or folders."
+# The most important rule is .env — it contains your IBM API key.
+# If .env is ever committed to Git, your API key becomes public on GitHub.
+# ALWAYS check `git status` before committing to verify .env is NOT listed.
+# =============================================================================
+
+# --- IBM Credentials (CRITICAL — NEVER commit) ---
+.env
+.env.local
+.env.*.local
+
+# --- ChromaDB vector database (auto-generated locally, too large for GitHub) ---
+.chroma/
+chroma_db/
+
+# --- Python bytecode (auto-generated, not needed in Git) ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+
+# --- Virtual environments (your local Python installation) ---
+venv/
+.venv/
+env/
+ENV/
+
+# --- Python packaging artifacts ---
+*.egg-info/
+dist/
+build/
+*.egg
+
+# --- Pytest cache ---
+.pytest_cache/
+.cache/
+
+# --- Operating system files ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- IDE and editor settings ---
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- Logs ---
+*.log
+logs/

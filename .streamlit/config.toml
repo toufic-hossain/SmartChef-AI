@@ -1,0 +1,25 @@
+# .streamlit/config.toml
+# =============================================================================
+# SmartChef AI — Streamlit Theme Configuration
+# =============================================================================
+# Dark forest green + warm cream palette to match app.py custom CSS.
+# =============================================================================
+
+[theme]
+# Primary colour: forest green for buttons, links, active elements
+primaryColor = "#4A7C59"
+
+# Main page background: warm cream
+backgroundColor = "#FDFAF3"
+
+# Sidebar + input field background: slightly darker cream
+secondaryBackgroundColor = "#F5F0E6"
+
+# Text colour: dark green-tinted to match the theme
+textColor = "#1C2B1C"
+
+# Font
+font = "sans serif"
+
+[server]
+headless = false

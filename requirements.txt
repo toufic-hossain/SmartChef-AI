@@ -1,0 +1,41 @@
+# =============================================================================
+# SmartChef AI — requirements.txt
+# =============================================================================
+# Install all dependencies with:
+#   pip install -r requirements.txt
+#
+# For PyTorch (CPU-only — avoids downloading the 2GB CUDA version):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#
+# Python version required: 3.11.1
+# =============================================================================
+
+# --- Web UI ---
+streamlit>=1.35.0
+
+# --- IBM watsonx.ai SDK (used ONLY in granite.py) ---
+ibm-watsonx-ai>=1.1.2
+
+# --- Vector database (auto-creates .chroma/ folder on first use) ---
+chromadb>=0.5.0
+
+# --- Text embedding model (all-MiniLM-L6-v2) ---
+sentence-transformers>=3.0.0
+
+# --- Required by sentence-transformers ---
+# Install CPU-only version to save ~1.3GB of download:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.3.0
+
+# --- Load credentials from .env file ---
+python-dotenv>=1.0.0
+
+# --- Automated testing ---
+pytest>=8.0.0
+
+# --- SQLite compatibility fix for ChromaDB (Linux only) ---
+# pysqlite3-binary is Linux-only — it has no Windows wheel and must NOT be listed
+# as a plain requirement. ChromaDB on Windows + Python 3.11 uses the built-in
+# sqlite3, which ships a new-enough SQLite (3.39+) automatically.
+# If you deploy to Linux (e.g. Streamlit Community Cloud), uncomment this:
+# pysqlite3-binary>=0.5.0
