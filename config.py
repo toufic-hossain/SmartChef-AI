@@ -131,6 +131,13 @@ def get_config() -> dict:
 
     for env_var, help_text in _REQUIRED_VARS.items():
         value = _read_value(env_var)
+
+        # Streamlit Community Cloud is on the public internet. For an IBM
+        # watsonx.ai instance in Dallas (us-south), use the public endpoint
+        # by default when WATSONX_URL is not explicitly configured.
+        if env_var == "WATSONX_URL" and (not value or not value.strip()):
+            value = "https://us-south.ml.cloud.ibm.com"
+
         if not value or not value.strip():
             missing.append((env_var, help_text))
         else:
