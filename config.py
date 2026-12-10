@@ -162,6 +162,19 @@ def get_config() -> dict:
         ]
         raise EnvironmentError("\n".join(lines))
 
+    # Validate the IBM endpoint before passing it to the SDK.
+    # A malformed Streamlit secret otherwise surfaces later as:
+    # "url must start with https://".
+    endpoint = values.get("WATSONX_URL", "").strip().rstrip("/")
+    if endpoint and not endpoint.lower().startswith("https://"):
+        raise EnvironmentError(
+            "Invalid WATSONX_URL in Streamlit Secrets. "
+            "Set it to your IBM watsonx.ai HTTPS regional endpoint, "
+            'for example: https://us-south.ml.cloud.ibm.com'
+        )
+    if endpoint:
+        values["WATSONX_URL"] = endpoint
+
     # Return a clean dict with friendly key names
     # (lowercase, no WATSONX_ prefix) for easy use in other modules
     return {
